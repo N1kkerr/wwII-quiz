@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WWII Quiz - Great Patriotic War</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            color: #333;
+            margin: 0; padding: 20px;
+            display: flex; justify-content: center; min-height: 100vh;
+        }
+        .container {
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            padding: 30px;
+            max-width: 750px;
+            width: 100%;
+            text-align: center;
+        }
+        h1 { 
+            margin: 0 0 10px; 
+            font-size: 26px; 
+            color: #1e3c72;
+            font-weight: 700;
+        }
+        .subtitle {
+            color: #666;
+            margin-bottom: 25px;
+            font-size: 14px;
+        }
+        .topics {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            margin-bottom: 25px;
+        }
+        .topic-btn {
+            padding: 16px 10px;
+            font-size: 14px;
+            cursor: pointer;
+            border: 2px solid #ddd;
+            background: #f8f9fa;
+            border-radius: 10px;
+            transition: all 0.2s;
+            font-weight: 600;
+            line-height: 1.3;
+        }
+        .topic-btn:hover:not(.done) { 
+            background: #e9ecef; 
+            transform: translateY(-2px);
+            border-color: #2a5298;
+        }
+        .topic-btn.active { 
+            background: #2a5298; 
+            color: white; 
+            border-color: #2a5298; 
+        }
+        .topic-btn.done { 
+            background: #28a745; 
+            color: white; 
+            border-color: #28a745; 
+            cursor: default; 
+        }
+        
+        #question-box {
+            background: #f1f5f9;
+            padding: 25px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            min-height: 80px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            line-height: 1.5;
+            font-weight: 500;
+            transition: opacity 0.2s;
+        }
+        .progress { 
+            font-size: 14px; 
+            color: #2a5298; 
+            margin-top: 10px; 
+            font-weight: 700;
+        }
+        
+        .answers {
+            display: grid;
+            gap: 12px;
+            margin-top: 15px;
+        }
+        .answer-btn {
+            padding: 14px 18px;
+            font-size: 15px;
+            cursor: pointer;
+            border: 2px solid #cbd5e1;
+            background: white;
+            border-radius: 8px;
+            transition: all 0.2s;
+            text-align: left;
+            font-weight: 500;
+        }
+        .answer-btn:hover:not(:disabled) { 
+            background: #e2e8f0; 
+            border-color: #2a5298;
+            transform: translateX(5px);
+        }
+        .answer-btn:disabled { cursor: default; opacity: 0.9; }
+        .answer-btn.correct { 
+            background: #28a745 !important; 
+            border-color: #28a745 !important; 
+            color: white; 
+            font-weight: 600;
+        }
+        .answer-btn.wrong { 
+            background: #dc3545 !important; 
+            border-color: #dc3545 !important; 
+            color: white; 
+        }
+        
+        .result-msg {
+            margin-top: 15px; 
+            padding: 12px 20px; 
+            border-radius: 8px; 
+            font-weight: 600;
+            font-size: 16px;
+            display: none;
+        }
+        .result-msg.show { display: block; animation: fadeIn 0.3s; }
+        .result-msg.correct { 
+            background: #d4edda; 
+            color: #155724; 
+            border: 2px solid #28a745;
+        }
+        .result-msg.wrong { 
+            background: #f8d7da; 
+            color: #721c24; 
+            border: 2px solid #dc3545;
+        }
+        
+        .next-hint { 
+            margin-top: 20px; 
+            font-size: 14px; 
+            color: #666; 
+            font-style: italic;
+            font-weight: 500;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @media (max-width: 600px) {
+            .topics { grid-template-columns: 1fr; }
+            h1 { font-size: 22px; }
+            #question-box { font-size: 16px; padding: 20px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎖️ Great Patriotic War Quiz</h1>
+        <div class="subtitle">Test your knowledge about WWII</div>
+        
+        <div class="topics">
+            <button class="topic-btn" onclick="ask(0)">📜 Orders & Medals<br><small>(6 questions)</small></button>
+            <button class="topic-btn" onclick="ask(1)">⚔️ Battles<br><small>(6 questions)</small></button>
+            <button class="topic-btn" onclick="ask(2)">🤝 Anti-Hitler Coalition<br><small>(5 questions)</small></button>
+        </div>
+        
+        <div id="question-box">
+            <div id="q-text">Click on any topic to start the quiz</div>
+            <div class="progress" id="q-progress"></div>
+        </div>
+        
+        <div class="answers" id="answers-box"></div>
+        <div class="result-msg" id="result"></div>
+        <div class="next-hint" id="next-hint"></div>
+    </div>
+
+    <script>
+        // Questions data: [questionText, [option1, option2, option3, option4?], correctIndex]
+        const questions = [
+            // Theme 1: Orders and Medals (6 questions)
+            [
+                ["Which Order became the highest military award in the Soviet Union during the Great Patriotic War?", 
+                 ["The Order of Victory", "The Order of the Great Patriotic War", "The Order of Lenin"], 0],
+                
+                ["Which medal was awarded to all participants of the Great Patriotic War for their participation in combat operations?", 
+                 ["The Medal for the combat operations", "The Medal of Red Star", "The Medal for the Victory over Germany in the Great Patriotic War of 1941-1945"], 2],
+                
+                ["Which Order was established to award the commanding staff of the Red Army for outstanding achievements in the leadership of combat operations?", 
+                 ["The Order of Lenin", "The Order of Suvorov", "The Order of Kutuzov"], 1],
+                
+                ["Give an example of awards that were given for heroism shown in the defense of specific cities or regions?", 
+                 ["The Medal \"For the Defense of Leningrad\"", "The Medal \"For the Defense of Stalingrad\"", "The Medal \"For the Defense of the Caucasus\"", "All the variants are right"], 3],
+                
+                ["What order was established in honor of an outstanding commander and was intended to award generals and admirals for successful leadership of troops?", 
+                 ["The Order for Bravery", "The Order of Red Banner", "The Order of Kutuzov"], 2],
+                
+                ["What award was given for work in the rear to meet the needs of the front?", 
+                 ["The Order \"Hero of Socialist Labour\"", "The Medal \"For Valorous Labor in the Great Patriotic War of 1941-1945\"", "The Order of Glory"], 1]
+            ],
+            
+            // Theme 2: Battles (6 questions)
+            [
+                ["Which battle, which began in September 1941, was the first major successful defensive operation of the Red Army against the German?", 
+                 ["Operation \"Barbarossa\"", "The Battle of Moscow", "The Battle of Sevastopol"], 1],
+                
+                ["Which battle, which took place from the summer of 1942 to February 1943, was a turning point in the Great Patriotic War?", 
+                 ["The Battle of Smolensk", "The Battle of Stalingrad", "The Battle for the Caucasus"], 1],
+                
+                ["Which battle, which took place in the summer of 1943, is considered the largest tank battle in world history?", 
+                 ["The Battle of the Dnieper", "The Battle of Rzhev", "The Battle of Kursk"], 2],
+                
+                ["Which battle, which took place from August 1941 to January 1944, was one of the longest and bloodiest defensive operations?", 
+                 ["The Defense of Leningrad", "The Battle for the Caucasus", "The Battle of Sevastopol"], 0],
+                
+                ["Which operation conducted by the Red Army in 1944 led to the liberation of Belarus from German forces?", 
+                 ["The Vistula-Oder operation", "Operation Bagration", "Operation Citadel"], 1],
+                
+                ["What battle fought in 1942 was aimed at defending this region and its rich oil fields?", 
+                 ["The siege of Stalingrad", "The Battle of the Caucasus", "The Kerch–Feodosia landing operation"], 1]
+            ],
+            
+            // Theme 3: The Anti-Hitler Coalition (5 questions)
+            [
+                ["Which three countries were part of the Anti-Hitler Coalition?", 
+                 ["The Russian Federation, the USA, and the UK", "The USSR, the USA, and the UK", "The USSR, the USA, and France"], 1],
+                
+                ["During World War II, there were three major Allied conferences: the Tehran Conference, the Yalta Conference, and the Potsdam Conference. The first two conferences were led by Winston Churchill, Joseph Stalin, and Franklin Roosevelt. However, the composition of the delegates changed for the Potsdam Conference. Who was at the head of the Potsdam Conference?", 
+                 ["J. Stalin, W. Churchill, G. Truman", "J. Stalin, K. Attlee, G. Truman", "J. Stalin, K. Attlee, F. Roosevelt"], 1],
+                
+                ["At which conference did the leaders of the anti-Hitler coalition discuss the opening of a second front in Europe?", 
+                 ["The Tehran Conference", "The Yalta Conference", "The Potsdam Conference"], 0],
+                
+                ["What is the name of the commander of the Normandy Landings?", 
+                 ["George C. Marshall", "Dwight D. Eisenhower", "Douglas MacArthur"], 1],
+                
+                ["What was the name of the Allied invasion of Normandy on June 6, 1944, which marked the beginning of the opening of the second front in Western Europe?", 
+                 ["Landing on the Elbe", "Normandy-Neman", "D-Day, Overlord"], 2]
+            ]
+        ];
+
+        let counters = [0, 0, 0];
+        let answered = false;
+
+        function ask(topicIndex) {
+            const qText = document.getElementById("q-text");
+            const qProgress = document.getElementById("q-progress");
+            const answersBox = document.getElementById("answers-box");
+            const result = document.getElementById("result");
+            const hint = document.getElementById("next-hint");
+            const btns = document.querySelectorAll(".topic-btn");
+
+            // Reset state
+            answersBox.innerHTML = "";
+            result.className = "result-msg";
+            result.style.display = "none";
+            hint.textContent = "";
+            answered = false;
+            qText.style.opacity = 1;
+
+            const totalQuestions = questions[topicIndex].length;
+
+            // If topic is completed
+            if (counters[topicIndex] >= totalQuestions) {
+                qText.textContent = "🏆 Topic completed! All questions answered.";
+                qProgress.textContent = `${totalQuestions} / ${totalQuestions}`;
+                return;
+            }
+
+            // Show question
+            const q = questions[topicIndex][counters[topicIndex]];
+            qText.textContent = q[0];
+            qProgress.textContent = `Question ${counters[topicIndex] + 1} / ${totalQuestions}`;
+
+            // Create answer buttons
+            q[1].forEach((opt, idx) => {
+                const btn = document.createElement("button");
+                btn.className = "answer-btn";
+                btn.textContent = `${idx + 1}. ${opt}`;
+                btn.onclick = () => checkAnswer(btn, idx, q[2], q[1]);
+                answersBox.appendChild(btn);
+            });
+
+            counters[topicIndex]++;
+
+            // Highlight active topic
+            btns.forEach((btn, i) => {
+                btn.classList.remove("active");
+                if (i === topicIndex) {
+                    if (counters[topicIndex] >= totalQuestions) {
+                        btn.classList.add("done");
+                    } else {
+                        btn.classList.add("active");
+                    }
+                }
+            });
+        }
+
+        function checkAnswer(selectedBtn, selectedIdx, correctIdx, options) {
+            if (answered) return;
+            answered = true;
+
+            const buttons = document.querySelectorAll(".answer-btn");
+            const result = document.getElementById("result");
+            const hint = document.getElementById("next-hint");
+
+            buttons.forEach((btn, idx) => {
+                btn.disabled = true;
+                if (idx === correctIdx) btn.classList.add("correct");
+                if (idx === selectedIdx && selectedIdx !== correctIdx) btn.classList.add("wrong");
+            });
+
+            result.textContent = selectedIdx === correctIdx 
+                ? "✅ Correct! Well done!" 
+                : `❌ Incorrect. The correct answer is: ${options[correctIdx]}`;
+            result.className = `result-msg show ${selectedIdx === correctIdx ? "correct" : "wrong"}`;
+            
+            const allCompleted = counters.every((c, i) => c >= questions[i].length);
+            hint.textContent = allCompleted 
+                ? " Congratulations! You completed all topics!" 
+                : "💡 Click on a topic for the next question";
+        }
+    </script>
+</body>
+</html>
